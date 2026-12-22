@@ -26,6 +26,8 @@ def stats(logs):
 def validate(d):
     pref=d.get('profile',{})
     if not isinstance(pref,dict):raise ValueError('Invalid profile')
+    from daily import check
+    check(pref)
     owned=pref.get('owned',[])
     if not isinstance(owned,list) or any(x not in SHOP for x in owned) or len(set(owned))!=len(owned):raise ValueError('Invalid inventory')
     if pref.get('campus',CITIES[0]) not in CITIES:raise ValueError('Invalid city')

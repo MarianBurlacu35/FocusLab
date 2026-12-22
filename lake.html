@@ -4,11 +4,19 @@
 select{max-width:48vw;width:320px;font:inherit;border:0;color:#ffedcf;background:#1f2339;padding:9px;border-radius:20px;cursor:pointer}nav{display:flex;gap:4px}#location{position:absolute;bottom:61px;text-shadow:0 2px 3px #000;width:100%;text-align:center;font-size:13px;font-weight:bold}header{top:12px}main:before{background:linear-gradient(#10132683,transparent 30%,transparent 65%,#090f23de)}
 @media(max-width:680px){header b{display:none}header{left:2%;right:2%}select{font-size:12px;width:47vw}section{left:65%;padding:10px}output{font-size:52px}#go{min-width:84px}nav button{padding:7px 10px}}
 #meteo{width:128px;font-size:12px}aside{font-size:12px;text-align:center;padding:6px;color:#dedbeb}a{color:#ffd590}footer{left:2%;right:2%}@media(max-width:500px){#meteo{width:105px}footer button{padding:7px 4px;font-size:11px}}
+#mixer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:#1a2035;border-radius:16px;margin:6px 0;padding:10px}#mixer select{width:auto;font-size:13px}#mixer label{display:flex;align-items:center;gap:6px;color:#c3d4ed;font-size:12px}#mixer input{width:75px;accent-color:#ffc184}#sound{background:#ffcf99;color:#151926;font-weight:600}dialog{border:none;border-radius:16px;max-width:min(360px,80vw);background:#21283d;color:#fff4dc}dialog::backdrop{background:#080b1b99}#report:empty{display:none}@media(max-width:540px){#mixer{padding:6px;gap:5px}#mixer select{max-width:48vw;font-size:11px}#mixer input{width:52px}#mixer label{font-size:11px}}
 </style>
 <main><canvas aria-hidden=true></canvas><header><b>✦ FocusLab</b><nav><button aria-label="Previous campus" id=prev>‹</button><select aria-label="Campus" id=place></select><button aria-label="Next campus" id=next>›</button></nav><button id=sky>Sky · Dusk</button></header>
-<section><button id=work aria-pressed=true>Focus</button> <button id=rest aria-pressed=false>Short break</button><output role=timer>25:00</output><button id=go>Start</button> <button id=reset>Reset</button></section>
-<div id=location></div><footer><select id=meteo aria-label="Weather"><option value=clear>Offline · clear</option><option value=now>Local weather</option><option value=later>Forecast +3h</option><option value=rain>Sim · rain</option><option value=snow>Sim · snow</option><option value=fog>Sim · fog</option><option value=storm>Sim · storm</option></select><button id=sound aria-pressed=false>♫ Lake noise</button><button id=motion>Pause scene</button></footer></main><aside><span id=report></span> · <a target="_blank" rel="noreferrer" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Local weather / forecast sends city coordinates and your IP to Open-Meteo. Select Offline to stop.</aside>
-<script>
+<section><button id=work aria-pressed=true>Focus</button> <button id=rest aria-pressed=false>Short break</button><output role=timer>25:00</output><button id=go>Start</button> <button id=reset>Reset</button><div style="margin-top:8px"><select id=length aria-label="Focus duration" style="width:118px;padding:4px 10px;font-size:12px"><option value=15>15 min</option><option value=25 selected>25 min</option><option value=45>45 min</option><option value=50>50 min</option><option value=90>90 min</option></select></div></section>
+<div id=location></div><footer><select id=meteo aria-label="Weather"><option value=clear>Offline · clear</option><option value=now>Local weather</option><option value=later>Forecast +3h</option><option value=rain>Sim · rain</option><option value=snow>Sim · snow</option><option value=fog>Sim · fog</option><option value=storm>Sim · storm</option></select><button id=motion>Pause scene</button></footer></main><div id=mixer>
+<button id=sound aria-label="Play music">▶ Play</button>
+<select id=track aria-label="Music track"><option>Saimaa · soft keys</option><option>Iași · evening beat</option><option>Cork · slow guitar</option><option>Skövde · glass</option><option>Crete · warm tides</option><option>Rouen · after hours</option><option>Ambience only</option></select>
+<label>Music <input id=music type=range min=0 max=100 value=45></label>
+<select id=amb aria-label="Ambience"><option>Match sky</option><option>Rain</option><option>Lake</option><option>Wind</option><option>Thunder</option><option>Quiet</option></select>
+<label>Nature <input id=nature type=range min=0 max=100 value=32></label>
+</div>
+<aside><span id=report></span> <a target="_blank" rel="noreferrer" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></aside>
+<dialog id=consent><b>Use local weather?</b><p>Open-Meteo receives your IP address and the selected city’s coordinates. No GPS. Select Offline to stop updates.</p><button id=allow>Enable</button> <button id=deny>Stay offline</button></dialog><script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),H=210;
 let W,t=0,wet=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,theme=0;
 const palettes=[['#393865','#bf7191','#ffbc78','#593f65','#302f50','#201f38','#15172e'],['#111738','#334678','#8e8ec3','#373967','#242c50','#171e38','#0c1228'],['#498cae','#f5b5a3','#ffdf99','#756f86','#405c69','#264657','#142c3c']];
@@ -28,7 +36,7 @@ const places=[
 let place=0;
 const coords=[[61.869,28.88],[47.158,27.587],[43.36,-5.85],[42.698,23.322],[35.369,24.476],[49.01,8.404],[42.46,14.216],[58.39,13.845],[51.898,-8.475],[49.443,1.099]];
 const cache=new Map();
-let ticket=0,skyMode='clear',wind=0,active;
+let allowed=false;let ticket=0,skyMode='clear',wind=0,active;
 function kind(code){
 if([71,73,75,77,85,86].includes(code))return 'snow';
 if(code>=95)return 'storm';
@@ -37,9 +45,9 @@ if([45,48].includes(code))return 'fog';
 return code>=2?'clouds':'clear'}
 async function weather(){
 let id=++ticket,mode=$('meteo').value,index=place;
-if(active)active.abort();
+if(active)active.abort();if(['now','later'].includes(mode)&&!allowed)return;
 skyMode='clear';wind=0;wet=false;
-if(!['now','later'].includes(mode)){$('report').textContent='Offline · visual effect only';skyMode=mode;wet=mode==='rain';if(W)draw();return}
+if(!['now','later'].includes(mode)){$('report').textContent='';skyMode=mode;wet=mode==='rain';if(W)draw();return}
 $('report').textContent='Getting local forecast…';
 try{
 let data=cache.get(index);
@@ -64,9 +72,14 @@ theme=a.is_day?2:1;$('sky').textContent='Sky · '+(theme===1?'Night':'Day');
 $('report').textContent=a.time.replace('T',' ')+' local · '+a.temperature_2m+'°C · '+skyMode+' · '+wind+' km/h';
 }catch(e){if(id!==ticket)return;$('report').textContent='Forecast unavailable or outdated · neutral scene'}
 if(W)draw()}
-$('meteo').onchange=weather;
-setInterval(()=>{if(!document.hidden&&['now','later'].includes($('meteo').value))weather()},900000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['now','later'].includes($('meteo').value))weather()});
+$('meteo').onchange=()=>{
+if(!['now','later'].includes($('meteo').value)){allowed=false;weather();return}
+if(allowed)weather();else $('consent').showModal()
+};
+$('allow').onclick=()=>{allowed=true;$('consent').close();weather()};
+$('deny').onclick=$('consent').oncancel=()=>{$('meteo').value='clear';$('consent').close();weather()};
+setInterval(()=>{if(allowed&&!document.hidden&&['now','later'].includes($('meteo').value))weather()},900000);
+document.addEventListener('visibilitychange',()=>{if(allowed&&!document.hidden&&['now','later'].includes($('meteo').value))weather()});
 
 const styleData=/*STYLE*/{"index":0,"coat":"#489de0","hat":"#ffb850","decor":false,"premium":false};place=styleData.index;
 if(!places[place])place=0;
@@ -195,13 +208,68 @@ new ResizeObserver(resize).observe(canvas);resize();
 setInterval(()=>{if(!still&&!document.hidden){t+=.08;draw()}},80);
 $('sky').onclick=()=>{theme=(theme+1)%3;$('sky').textContent='Sky · '+['Dusk','Night','Dawn'][theme];draw()};
 function label(){$('motion').textContent=still?'Play scene':'Pause scene'}label();$('motion').onclick=()=>{still=!still;label()};
-let ac;
-$('sound').onclick=async()=>{if(!ac){ac=new AudioContext();let n=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate),d=n.getChannelData(0),v=0;for(let i=0;i<d.length;i++)d[i]=v=.97*v+.025*(Math.random()-.5);let b=ac.createBufferSource();b.buffer=n;b.loop=true;b.connect(ac.destination);b.start();await ac.resume()}else if(ac.state==='running')await ac.suspend();else await ac.resume();$('sound').setAttribute('aria-pressed',ac.state==='running')};
+const tunes=[
+[66,[50,47,43,45],[12,19,26,28,21,19,16,24]],
+[82,[45,41,48,43],[19,22,15,12,24,19,22,15]],
+[75,[48,43,45,41],[12,16,19,24,28,24,19,16]],
+[58,[47,43,50,45],[19,26,31,34,26,22,19,15]],
+[72,[53,48,46,48],[16,21,23,19,26,24,21,19]],
+[88,[41,45,38,43],[24,19,16,11,14,19,23,21]]];
+let ac,music,nature,noise,filter,step=0,nextBeat=0,lastSky='',playing=false;
+function volume(){
+if(!ac)return;
+music.gain.setTargetAtTime($('track').selectedIndex===6?0:+$('music').value/100,ac.currentTime,.05);
+let type=$('amb').selectedIndex;
+if(!type)type=({storm:4,rain:1,snow:3,clouds:3,fog:3})[skyMode]||2;
+filter.frequency.setTargetAtTime([0,4400,480,230,1100,100][type],ac.currentTime,.2);
+nature.gain.setTargetAtTime([0,.16,.46,.54,.24,0][type]*$('nature').value/100,ac.currentTime,.1);
+lastSky=skyMode
+}
+function note(freq,at,len,gain,wave='sine',bus=music,slide=0){
+let osc=ac.createOscillator(),env=ac.createGain();
+osc.type=wave;osc.frequency.value=freq;
+if(slide)osc.frequency.exponentialRampToValueAtTime(slide,at+len*.6);
+env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(gain,at+Math.min(.045,len/6));env.gain.exponentialRampToValueAtTime(.0001,at+len);
+osc.connect(env).connect(bus);osc.start(at);osc.stop(at+len+.01)
+}
+function schedule(){
+if(!playing)return;
+if(lastSky!==skyMode)volume();
+let index=$('track').selectedIndex, [bpm,roots,mel]=tunes[index%6],beat=30/bpm;
+if(nextBeat<ac.currentTime)nextBeat=ac.currentTime+.03;
+while(nextBeat<ac.currentTime+.35){
+let bar=Math.floor(step/8),root=roots[bar%4],i=step%8,at=nextBeat;
+let hz=m=>440*2**((m-69)/12);
+if(index!==6){
+if(!i){note(hz(root-12),at,beat*7,.16);for(let n of [0,index===1||index===3?3:4,7])note(hz(root+n),at,beat*9,.065)}
+if(i!==7||bar%2)note(hz(root+mel[(i+2*Math.floor(bar/4))%8]),at,beat*(index===3?6:3),.115,index===2?'triangle':'sine');
+if((index===1||index===5)&&i%4===0)note(135,at,.25,.23,'sine',music,42)
+}
+if(step%32===8&&($('amb').selectedIndex===4||(!$('amb').selectedIndex&&skyMode==='storm')))for(let n=0;n<6;n++)note(62+n*6,at+n*.12,2.1,.11,'sine',nature,31+n)
+step++;nextBeat+=beat
+}}
+$('sound').onclick=async()=>{
+if(!ac){
+ac=new AudioContext();music=ac.createGain();nature=ac.createGain();filter=ac.createBiquadFilter();filter.type='lowpass';
+music.gain.value=nature.gain.value=0;music.connect(ac.destination);nature.connect(ac.destination);
+let buf=ac.createBuffer(1,ac.sampleRate*8,ac.sampleRate),samples=buf.getChannelData(0);
+for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+noise=ac.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(filter).connect(nature);noise.start();
+let lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=.13;depth.gain.value=110;lfo.connect(depth).connect(filter.frequency);lfo.start();volume()
+}
+playing=!playing;
+if(playing){await ac.resume();schedule()}else await ac.suspend();
+$('sound').textContent=playing?'Ⅱ Pause':'▶ Play';$('sound').setAttribute('aria-label',playing?'Pause music':'Play music')
+};
+$('track').onchange=()=>{step=0;volume()};
+$('music').oninput=$('nature').oninput=$('amb').onchange=volume;
+setInterval(schedule,90)
+
 let duration=1500,left=duration,end=0;
-function tick(){if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left)end=0}
+function tick(){if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left){end=0;if(playing)note(660,ac.currentTime,.85,.14)}}
 document.querySelector('output').textContent=left?[Math.floor(left/60),left%60].map(x=>String(x).padStart(2,'0')).join(':'):'Done';
 $('go').textContent=end?'Pause':left&&left<duration?'Resume':'Start'}
 $('go').onclick=()=>{if(!left)left=duration;end=end?0:Date.now()+left*1000;tick()};
-function setMode(n){end=0;left=duration=n;$('work').setAttribute('aria-pressed',n===1500);$('rest').setAttribute('aria-pressed',n===300);tick()}
-$('reset').onclick=()=>setMode(duration);$('rest').onclick=()=>setMode(300);$('work').onclick=()=>setMode(1500);setInterval(tick,250);
+function setMode(n){end=0;left=duration=n;$('work').setAttribute('aria-pressed',n!==300);$('rest').setAttribute('aria-pressed',n===300);tick()}
+$('reset').onclick=()=>setMode(duration);$('rest').onclick=()=>setMode(300);$('length').onchange=$('work').onclick=()=>setMode(60*Number($('length').value));setInterval(tick,250);
 </script>

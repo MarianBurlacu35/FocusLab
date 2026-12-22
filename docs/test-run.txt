@@ -1,5 +1,7 @@
 test_capacity (test_core.Tests.test_capacity) ... ok
 test_import (test_core.Tests.test_import) ... ok
+test_intervals (test_daily.Daily.test_intervals) ... ok
+test_storage (test_daily.Daily.test_storage) ... ok
 test_advice (test_lab.Research.test_advice) ... ok
 test_isolation (test_lab.Research.test_isolation) ... ok
 test_rewards (test_rewards.Club.test_rewards) ... ok
@@ -13,6 +15,6 @@ test_edit (test_xp.XP.test_edit) ... ok
 test_levels (test_xp.XP.test_levels) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.116s
+Ran 15 tests in 0.236s
 
 OK

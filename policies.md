@@ -1,5 +1,5 @@
 ## Termeni și condiții
-**FocusLab 1.0 · 22 decembrie 2026 · Ediție locală pentru studiu individual**
+**FocusLab 1.1 · 22 decembrie 2026 · Ediție locală pentru studiu individual**
 
 FocusLab este un proiect studențesc independent al lui Marian-Cosmin Burlacu. Denumirile universităților și ale alianței INGENIUM identifică sursele de inspirație ale scenelor. Aplicația nu reprezintă universitățile, nu gestionează înscrieri Erasmus și nu emite documente academice.
 
@@ -16,8 +16,8 @@ Acești termeni privesc versiunea locală. Nu se limitează drepturile obligator
  
 **Reading studio și Dashboard.** PDF-ul este transferat de browser procesului Streamlit local. Paginile, termenii, fragmentele și indexul sunt procesate în memoria sesiunii, fără API extern sau salvarea PDF-ului în SQLite. Elimină fișierul și închide sesiunea după utilizare. Pentru eliberarea memoriei oprește aplicația. La salvarea explicită a unui quiz se înregistrează un identificator derivat din text, numărul de răspunsuri corecte și totale, minutele estimate și reale, data și orașul opțional. Aceste înregistrări intră în planificare, recomandări, XP și exportul JSON. Dashboardul agregă istoricul local. Fișierele SVG și CSV descărcate rămân pe dispozitiv până când le ștergi. Folosește numai materiale de încredere pe care ai permisiunea să le procesezi.
  
-**Studiu și cercetare.** Study coach folosește reguli locale pentru durata activităților, notele și răspunsurile declarate. Acceptarea unei sugestii adaugă o activitate în baza locală. În Research lab, numărul de discipline înscrise și promovate din scenariul ales rămâne în sesiune. Modelele sunt antrenate local pe un extras UCI, separat de jurnalul propriu. Datele personale nu sunt utilizate la antrenarea acestor modele.
-**Versiunea 1.0 · 22 decembrie 2026**
+**Activități zilnice.** Notița, întrebările, răspunsurile, intervalele de recapitulare și obiectivul se păstrează în profilul SQLite și în exportul JSON. Data settings permite export, import și resetare. Cardurile se pot elimina individual. Sugestiile folosesc reguli aplicate istoricului local. Muzica instrumentală și efectele meteo sonore sunt sintetizate în browser. Alegerea vremii online necesită confirmare în scenă.
+**Versiunea 1.1 · 22 decembrie 2026**
 
 **Unde circulă datele.** Interfața din browser comunică cu procesul Python de pe calculatorul tău la 127.0.0.1. Autorul nu primește datele de studiu prin aplicație. Spațiile personal și demo sunt separate logic în același fișier SQLite, focuslab.db. Fișierul nu este criptat de aplicație. Persoanele care au acces la fișierele tale sau la serverul local pot citi datele. Evită directoarele sincronizate dacă dorești să păstrezi datele exclusiv pe dispozitiv.
 
@@ -31,7 +31,7 @@ Acești termeni privesc versiunea locală. Nu se limitează drepturile obligator
 
 ---
 ## Politica de cookies și stocare locală
-**Versiunea 1.0 · 22 decembrie 2026**
+**Versiunea 1.1 · 22 decembrie 2026**
 
 FocusLab nu integrează publicitate, pixeli de urmărire sau instrumente de analiză a vizitatorilor. Raportarea statisticilor Streamlit este dezactivată în configurația distribuită. Nu există autentificare prin platforme terțe.
 

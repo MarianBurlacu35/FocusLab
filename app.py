@@ -19,6 +19,7 @@ def commit(data):
     finally:db.close()
     st.rerun()
 st.html("""<style>
+[data-testid="stAppDeployButton"]{display:none}
 .block-container{padding-top:3.7rem;max-width:1260px}
 [data-testid="stMetric"],[data-testid="stForm"]{background:#20263a;border:1px solid #393e52;border-radius:18px;padding:16px}
 .stButton button,.stFormSubmitButton button{border-radius:24px}
@@ -34,8 +35,11 @@ home=pref.get('campus',CITIES[0])
 with st.sidebar:
     st.header('Campus club')
     st.caption(f"Level {info['level']} · {max(balance,0)} coins · {info['streak']} day streak")
-    st.caption('Daily · 30 minutes')
-    st.progress(min(1.,info['today']/30),text=f"{info['today']} / 30 min")
+    with st.expander('Daily goal'):
+        target=st.number_input('Minutes per day',5,360,pref.get('goal',30),key='goal'+w+str(v))
+        if st.button('Save goal'):
+            pref['goal']=target
+            commit(d)
     st.caption('This week · 180 minutes')
     st.progress(min(1.,info['week']/180),text=f"{info['week']} / 180 min")
     with st.expander('Avatar & souvenir shop'):
@@ -61,20 +65,20 @@ with st.sidebar:
                 commit(d)
 style=dict(index=CITIES.index(home),coat=COLORS[pref.get('coat','Ocean')],hat=COLORS[pref.get('hat','Amber')],decor=bool(pref.get('lamp')) and 'Street lantern' in owned,premium=bool(pref.get('fire')) and ('Firefly edition' in owned or info['level']>=10))
 scene=Path(__file__).with_name('lake.html').read_text(encoding='utf-8')
-st.iframe(scene.replace('/*STYLE*/'+scene.split('/*STYLE*/')[1].split(';')[0],json.dumps(style)),height=515)
-with st.expander(f"INGENIUM passport · {len(info['stamps'])}/10 stamps · {sum(info['badges'].values())} active badges"):
+st.iframe(scene.replace('/*STYLE*/'+scene.split('/*STYLE*/')[1].split(';')[0],json.dumps(style)),height=578)
+with st.sidebar.expander(f"INGENIUM passport · {len(info['stamps'])}/10 stamps · {sum(info['badges'].values())} active badges"):
     st.caption('Log 15+ minutes in one task and select its city to earn a stamp. Scene switching is independent of task logging.')
     st.write('  •  '.join(('✓ ' if city in info['stamps'] else '○ ')+city for city in CITIES))
     st.write('  •  '.join(('★ ' if won else '☆ ')+label for label,won in info['badges'].items()))
     st.caption('Daily and weekly goals use local calendar days. Coins and badges are recalculated from saved work.')
-st.caption('Independent student project · Local SQLite · '+w.upper())
+
 logs=d['logs']
 from xp import points,progress,threshold
 scores=[points(x) for x in logs]
 total=sum(sum(x.values()) for x in scores)
 level,ratio,remaining=progress(total)
 st.progress(ratio,text=f"Level {level} / 100   ·   {total:,} XP   ·   "+(f"{remaining} XP to level {level+1}" if remaining else "Maximum level"))
-with st.expander("Learning passport · XP details & grades"):
+with st.sidebar.expander("Learning passport · XP details & grades"):
     st.caption("Self-reported · 1 XP per logged minute (up to 180 per task), 10 per completion, up to 40 for recall and 50 for a grade. The timer alone gives no points.")
     st.caption("Recall XP = 4 × correct answers (capped at 10) × accuracy, rounded. Grade XP = 5 × grade, rounded. Each activity has one editable result. Corrections can lower XP.")
     if logs:
@@ -92,19 +96,13 @@ with st.expander("Learning passport · XP details & grades"):
                     commit(d)
     st.dataframe([{'Level':i,'Total XP needed':threshold(i),'Status':'Unlocked' if level>=i else 'Upcoming'} for i in range(1,101)],height=190,hide_index=True)
 
-a,b,c=st.columns(3)
-a.metric('Open tasks',len(d['tasks']))
-b.metric('Completed',len(logs))
-c.metric('Time adjustment',f"{factor(logs):.2f}×")
 with st.sidebar:
-    limit=st.number_input('Daily minutes',1,1440,d['limit'],key=w+'limit'+str(v))
+    limit=st.number_input('Planning capacity (min/day)',1,1440,d['limit'],key=w+'limit'+str(v))
     if st.button('Update capacity',key='cap'+w+str(v)):commit(dict(d,limit=limit))
-    st.download_button('Export JSON',json.dumps(d,ensure_ascii=False,indent=2),w+'.json','application/json')
-    f=st.file_uploader('Import FocusLab JSON',type='json',key=w)
-    if f and st.checkbox('Replace current workspace',key=w+str(v)) and st.button('Import'):
-        try:commit(json.loads(f.getvalue()))
-        except (ValueError,TypeError,KeyError,AttributeError,OverflowError):st.error('Invalid file or wrong workspace. No changes saved.')
-p,u,h,l,j,r=st.tabs(['Weekly plan','Reading studio','Dashboard','Study coach & ML','Reflection & evidence','Reading & teamwork'])
+today,p,u,h,l,j,r=st.tabs(['Today','Weekly plan','Reading studio','Dashboard','Suggestions','Journal','Workshop'])
+with today:
+    from daily import show as daily_view
+    daily_view(d,commit,v)
 with p:
     with st.form('add'+w+str(v),clear_on_submit=True):
         title=st.text_input('Task')
@@ -145,7 +143,7 @@ with j:
     if logs:
         st.bar_chart([{'Estimate':x['min'],'Actual':x['actual']} for x in logs])
         st.dataframe(logs,hide_index=True)
-    st.caption('Linear regression through zero after three tasks. Multiplier limited to 0.5–2. Evaluation follows completion order and uses earlier records only.')
+    st.caption('Planning accuracy uses earlier tasks to estimate the next one.')
     if len(logs)>3:
         for label,adaptive in [('Original',False),('Adaptive',True)]:
             errors=[abs(x['actual']-int(x['min']*(factor(logs[:i]) if adaptive else 1)+.5)) for i,x in enumerate(logs) if i>=3]
@@ -163,9 +161,14 @@ with r:
         if st.form_submit_button('Save workshop'):commit(dict(d,read=dict(answer='abc'[options.index(choice)],reason=reason),proposal=proposal))
     if old:st.info(('Correct. ' if old['answer']=='b' else 'Reconsider. ')+'Practice may explain the increase. Compare randomized groups using equivalent new questions.')
 
-with st.sidebar:
-    st.divider()
-    with st.expander('Reset workspace · Ștergere'):
+@st.dialog('Data settings')
+def data_settings():
+    st.download_button('Export JSON',json.dumps(d,ensure_ascii=False,indent=2),w+'.json','application/json')
+    f=st.file_uploader('Import FocusLab JSON',type='json',key=w)
+    if f and st.checkbox('Replace current workspace',key=w+str(v)) and st.button('Import'):
+        try:commit(json.loads(f.getvalue()))
+        except (ValueError,TypeError,KeyError,AttributeError,OverflowError):st.error('Invalid file or wrong workspace. No changes saved.')
+    with st.expander('Remove workspace data'):
         st.warning('Export first. Reset removes the active workspace, including rewards. Demo will regenerate.')
         if st.checkbox('Reset '+w,key='erase'+w+str(v)) and st.button('Confirm reset',key='confirm'+w+str(v)):
             db=connect(Path(__file__).with_name('focuslab.db'))
@@ -179,8 +182,9 @@ with st.sidebar:
                 db.execute('DELETE FROM workspace WHERE name=?',(w,))
             db.close()
             st.rerun()
+if st.sidebar.button('Data settings'):
+    data_settings()
 st.divider()
-st.caption('FocusLab 1.0 · Independent local edition · Informații pentru utilizatori')
 for policy in Path(__file__).with_name('policies.md').read_text(encoding='utf-8').split('\n---\n'):
     heading,body=policy.strip().split('\n',1)
     with st.expander(heading.strip('# ')):

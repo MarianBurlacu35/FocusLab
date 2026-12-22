@@ -3,7 +3,7 @@
 
 ![Study timer above an illustrated lakeside campus](docs/lake.png)
 
-A student estimates a reading session, checks recall against the original text, and uses the result to plan the next session. FocusLab keeps the study log in a local SQLite database. An independent research tab compares forecasting methods on undergraduate records.
+A student estimates a reading session, checks recall against the original text, and uses the result to plan the next session. FocusLab keeps the study log in a local SQLite database. The separate research scripts compare forecasting methods on undergraduate records.
 
 **Marian-Cosmin Burlacu** · Artificial Intelligence MSc, TUIASI · Independent student project for the FOCUS 2027 application. No university endorsement.
 
@@ -23,8 +23,8 @@ Open the local address printed by Streamlit. Installation requires internet. Wea
 1. Select **demo**. Choose a city using the arrows and start the timer.
 2. Open **Reading studio**, select the practice chapter and search for “spacing”. Check the page reference and open **Concept map**.
 3. Answer the quiz. Review source excerpts, then log the score once with the actual duration.
-4. Open **Dashboard**, filter by date and check the number of questions. Add a suggested task from **Study coach & ML**.
-5. Expand **Extended validation** to inspect performance on unfamiliar programmes.
+4. Open **Dashboard**, filter by date and check the number of questions. Add a suggested task from **Suggestions**.
+5. Open **Today** to save a flashcard, schedule recall, or leave a note for the next session.
 
 ## Evidence and limits
 Five fixed methods were tested across 17 held-out programmes. The previous-term pass rate achieved 10.64 percentage points MAE. Ridge achieved 19.10 points RMSE. These figures describe an academic dataset. The effect of using FocusLab on student learning has yet to be measured.
