@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.db*
+*.sqlite*
+.streamlit/secrets.toml
+.env*
+.ipynb_checkpoints/
+personal*.json
+demo*.json
+focuslab1-*.json
+FocusLab_daily*.csv
+uploads/

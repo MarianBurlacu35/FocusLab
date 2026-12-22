@@ -1,0 +1,18 @@
+test_capacity (test_core.Tests.test_capacity) ... ok
+test_import (test_core.Tests.test_import) ... ok
+test_advice (test_lab.Research.test_advice) ... ok
+test_isolation (test_lab.Research.test_isolation) ... ok
+test_rewards (test_rewards.Club.test_rewards) ... ok
+test_dashboard (test_studio.Reading.test_dashboard) ... ok
+test_empty (test_studio.Reading.test_empty) ... ok
+test_pdf (test_studio.Reading.test_pdf) ... ok
+test_ro (test_studio.Reading.test_ro) ... ok
+test_out_of_fold (test_validation.Extended.test_out_of_fold) ... ok
+test_programme_rows (test_validation.Extended.test_programme_rows) ... ok
+test_edit (test_xp.XP.test_edit) ... ok
+test_levels (test_xp.XP.test_levels) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.116s
+
+OK

@@ -1,0 +1,13 @@
+[theme]
+base="dark"
+primaryColor="#edac7a"
+backgroundColor="#121625"
+secondaryBackgroundColor="#21283d"
+textColor="#faf0de"
+
+[browser]
+gatherUsageStats=false
+[server]
+address="127.0.0.1"
+maxUploadSize=5
+enableXsrfProtection=true
