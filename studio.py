@@ -40,6 +40,13 @@ def show(d,commit):
         except Exception:
             st.warning('Unable to extract this PDF. Try a text-based export.');return
         st.session_state[key]=(token,idx,len(pages))
+    if st.button("💬 Discută acest PDF cu asistentul personal",type="primary",key="studio_chat_"+w):
+        from assistant_ui import jump_to_material
+        try:
+            jump_to_material(w,file.name if file else "practice.pdf",
+                             file.getvalue() if file else Path(__file__).with_name("practice.pdf").read_bytes())
+        except ValueError as exc:
+            st.warning(str(exc))
     _,idx,size=st.session_state[key]
     prefix=w+idx.digest
     st.caption(f'{size} pages · {len(idx.items)} passages · {len(idx.terms)} indexed terms · TF-IDF'+(' + latent semantic analysis' if idx.svd else ''))

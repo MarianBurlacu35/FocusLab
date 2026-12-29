@@ -11,3 +11,4 @@ demo*.json
 focuslab1-*.json
 FocusLab_daily*.csv
 uploads/
+FocusLab_assistant_*.json
