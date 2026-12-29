@@ -1,0 +1,24 @@
+FocusLab 1.2.0 validation — 30 December 2026
+Python 3.12 / Streamlit 1.69.0
+
+python -m unittest -v
+25 tests passed, including original planner/rewards/studio/analysis tests and assistant storage, extraction, retrieval, model-response validation, summary, quiz, scoring, fallback and scoped privacy tests.
+
+python scripts/check_assistant_ui.py
+14 UI integration checks passed in a disposable copy using Streamlit AppTest:
+PASS: main assistant opens
+PASS: upload two documents
+PASS: both saved in SQLite
+PASS: single document scope
+PASS: all-document request switches scope
+PASS: combined test persisted
+PASS: combined test covers each document
+PASS: multi-document summary persisted
+PASS: test graded
+PASS: XP score logged once
+PASS: demo workspace isolated
+PASS: return to personal workspace
+PASS: return to existing FocusLab features
+PASS: documents persist on fresh session
+
+Generative model responses were tested via a simulated model interface. No Ollama model weights/server were installed in this test environment; live inference must be verified on the user's computer. The local browser executable was unavailable, so no pixel-level browser rendering verification was performed. The functional GUI integration tests passed.

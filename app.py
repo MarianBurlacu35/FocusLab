@@ -24,6 +24,27 @@ st.html("""<style>
 [data-testid="stMetric"],[data-testid="stForm"]{background:#20263a;border:1px solid #393e52;border-radius:18px;padding:16px}
 .stButton button,.stFormSubmitButton button{border-radius:24px}
 </style>""")
+# Primary navigation: the assistant is a dedicated chat workspace.
+from assistant_ui import CHAT_ROUTE, show as show_assistant
+if st.session_state.get(CHAT_ROUTE,False):
+    if st.sidebar.button("← Înapoi la FocusLab",width="stretch",key="assistant_sidebar_back"):
+        st.session_state[CHAT_ROUTE]=False
+        st.rerun()
+    if st.button("← Înapoi la FocusLab",key="assistant_main_back"):
+        st.session_state[CHAT_ROUTE]=False
+        st.rerun()
+    show_assistant(d,commit)
+    st.stop()
+nav_left,nav_right=st.columns([1.2,2])
+with nav_left:
+    if st.button("💬 Chat cu asistentul personal",type="primary",width="stretch",key="assistant_main_open"):
+        st.session_state[CHAT_ROUTE]=True
+        st.rerun()
+with nav_right:
+    st.caption("Întrebări, rezumate și teste din materialele tale · AI local")
+if st.sidebar.button("💬 Asistent personal",type="primary",width="stretch",key="assistant_sidebar_open"):
+    st.session_state[CHAT_ROUTE]=True
+    st.rerun()
 from rewards import CITIES,COLORS,SHOP,stats
 from xp import points,progress,threshold
 logs=d['logs']
@@ -163,14 +184,17 @@ with r:
 
 @st.dialog('Data settings')
 def data_settings():
-    st.download_button('Export JSON',json.dumps(d,ensure_ascii=False,indent=2),w+'.json','application/json')
+    st.caption('Planner export/import excludes assistant documents, chats and tests. Export those separately from the assistant screen.')
+    st.download_button('Export planner JSON',json.dumps(d,ensure_ascii=False,indent=2),w+'.json','application/json')
     f=st.file_uploader('Import FocusLab JSON',type='json',key=w)
     if f and st.checkbox('Replace current workspace',key=w+str(v)) and st.button('Import'):
         try:commit(json.loads(f.getvalue()))
         except (ValueError,TypeError,KeyError,AttributeError,OverflowError):st.error('Invalid file or wrong workspace. No changes saved.')
     with st.expander('Remove workspace data'):
-        st.warning('Export first. Reset removes the active workspace, including rewards. Demo will regenerate.')
+        st.warning('Export first. Reset removes the active workspace, including rewards, assistant documents, chats and tests. Demo will regenerate.')
         if st.checkbox('Reset '+w,key='erase'+w+str(v)) and st.button('Confirm reset',key='confirm'+w+str(v)):
+            from assistant_engine import StudyStore
+            StudyStore(Path(__file__).with_name('focuslab.db'))
             db=connect(Path(__file__).with_name('focuslab.db'))
             with db:
                 db.execute('BEGIN IMMEDIATE')
@@ -180,7 +204,11 @@ def data_settings():
                 for table in ('profiles','task'):
                     db.execute('DELETE FROM '+table+' WHERE space=?',(w,))
                 db.execute('DELETE FROM workspace WHERE name=?',(w,))
+                for table in ('study_materials','study_messages','study_tests'):
+                    db.execute('DELETE FROM '+table+' WHERE space=?',(w,))
             db.close()
+            for k in ('assistant_scope_', 'assistant_cache_', 'assistant_pending_', 'assistant_confirm_clear_'):
+                st.session_state.pop(k+w,None)
             st.rerun()
 if st.sidebar.button('Data settings'):
     data_settings()

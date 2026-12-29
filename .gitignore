@@ -11,42 +11,4 @@ demo*.json
 focuslab1-*.json
 FocusLab_daily*.csv
 uploads/
-
-# Python
-.venv/
-venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.ipynb_checkpoints/
-
-# Private data
-*.db
-*.db-wal
-*.db-shm
-*.sqlite
-*.sqlite3
-*.sqlite3-wal
-*.sqlite3-shm
-.env
-.env.*
-!.env.example
-secrets.toml
-private/
-uploads/
-backups/
-exports/
-
-# Development
-.vscode/
-.idea/
-*.log
-
-# Operating systems
-Thumbs.db
-.DS_Store
-
-# Archives
-*.zip
-*.bundle
-
+FocusLab_assistant_*.json
