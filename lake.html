@@ -1,0 +1,275 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>FocusLab · Campus atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121625;color:#fff4dc;font:14px system-ui}main{height:420px;position:relative;overflow:hidden;border-radius:22px;isolation:isolate}canvas{position:absolute;width:100%;height:100%;image-rendering:pixelated;z-index:-2}main:before{content:'';position:absolute;inset:0;background:linear-gradient(#10132673,transparent 35%,transparent 73%,#090f23ba);z-index:-1}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:6px}header{top:18px}footer{bottom:16px}b{font: bold 21px Georgia}button{background:#12162ad9;border:1px solid #ffffff36;color:inherit;padding:9px 14px;border-radius:30px;font:inherit;cursor:pointer;transition:.2s}button:hover{transform:translateY(-2px);background:#424057}button[aria-pressed=true],#go{background:#ffdfad;color:#231f31}section{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);text-align:center;background:#111429a8;padding:18px 26px;border-radius:25px;border:1px solid #fff3;white-space:nowrap;backdrop-filter:blur(5px)}output{display:block;font:600 76px/1.26 system-ui;letter-spacing:-4px;font-variant-numeric:tabular-nums}#go{min-width:110px;font-weight:bold}small{letter-spacing:2px} @media(max-width:550px){small{display:none}button{padding:9px;font-size:12px}section{padding:14px}output{font-size:62px}}@media(prefers-reduced-motion:reduce){button{transition:none}}
+select{max-width:48vw;width:320px;font:inherit;border:0;color:#ffedcf;background:#1f2339;padding:9px;border-radius:20px;cursor:pointer}nav{display:flex;gap:4px}#location{position:absolute;bottom:61px;text-shadow:0 2px 3px #000;width:100%;text-align:center;font-size:13px;font-weight:bold}header{top:12px}main:before{background:linear-gradient(#10132683,transparent 30%,transparent 65%,#090f23de)}
+@media(max-width:680px){header b{display:none}header{left:2%;right:2%}select{font-size:12px;width:47vw}section{left:65%;padding:10px}output{font-size:52px}#go{min-width:84px}nav button{padding:7px 10px}}
+#meteo{width:128px;font-size:12px}aside{font-size:12px;text-align:center;padding:6px;color:#dedbeb}a{color:#ffd590}footer{left:2%;right:2%}@media(max-width:500px){#meteo{width:105px}footer button{padding:7px 4px;font-size:11px}}
+#mixer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;background:#1a2035;border-radius:16px;margin:6px 0;padding:10px}#mixer select{width:auto;font-size:13px}#mixer label{display:flex;align-items:center;gap:6px;color:#c3d4ed;font-size:12px}#mixer input{width:75px;accent-color:#ffc184}#sound{background:#ffcf99;color:#151926;font-weight:600}dialog{border:none;border-radius:16px;max-width:min(360px,80vw);background:#21283d;color:#fff4dc}dialog::backdrop{background:#080b1b99}#report:empty{display:none}@media(max-width:540px){#mixer{padding:6px;gap:5px}#mixer select{max-width:48vw;font-size:11px}#mixer input{width:52px}#mixer label{font-size:11px}}
+</style>
+<main><canvas aria-hidden=true></canvas><header><b>✦ FocusLab</b><nav><button aria-label="Previous campus" id=prev>‹</button><select aria-label="Campus" id=place></select><button aria-label="Next campus" id=next>›</button></nav><button id=sky>Sky · Dusk</button></header>
+<section><button id=work aria-pressed=true>Focus</button> <button id=rest aria-pressed=false>Short break</button><output role=timer>25:00</output><button id=go>Start</button> <button id=reset>Reset</button><div style="margin-top:8px"><select id=length aria-label="Focus duration" style="width:118px;padding:4px 10px;font-size:12px"><option value=15>15 min</option><option value=25 selected>25 min</option><option value=45>45 min</option><option value=50>50 min</option><option value=90>90 min</option></select></div></section>
+<div id=location></div><footer><select id=meteo aria-label="Weather"><option value=clear>Offline · clear</option><option value=now>Local weather</option><option value=later>Forecast +3h</option><option value=rain>Sim · rain</option><option value=snow>Sim · snow</option><option value=fog>Sim · fog</option><option value=storm>Sim · storm</option></select><button id=motion>Pause scene</button></footer></main><div id=mixer>
+<button id=sound aria-label="Play music">▶ Play</button>
+<select id=track aria-label="Music track"><option>Saimaa · soft keys</option><option>Iași · evening beat</option><option>Cork · slow guitar</option><option>Skövde · glass</option><option>Crete · warm tides</option><option>Rouen · after hours</option><option>Ambience only</option></select>
+<label>Music <input id=music type=range min=0 max=100 value=45></label>
+<select id=amb aria-label="Ambience"><option>Match sky</option><option>Rain</option><option>Lake</option><option>Wind</option><option>Thunder</option><option>Quiet</option></select>
+<label>Nature <input id=nature type=range min=0 max=100 value=32></label>
+</div>
+<aside><span id=report></span> <a target="_blank" rel="noreferrer" href="https://open-meteo.com/">Open-Meteo</a> · <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></aside>
+<dialog id=consent><b>Use local weather?</b><p>Open-Meteo receives your IP address and the selected city’s coordinates. No GPS. Select Offline to stop updates.</p><button id=allow>Enable</button> <button id=deny>Stay offline</button></dialog><script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),H=210;
+let W,t=0,wet=false,still=matchMedia('(prefers-reduced-motion: reduce)').matches,theme=0;
+const palettes=[['#393865','#bf7191','#ffbc78','#593f65','#302f50','#201f38','#15172e'],['#111738','#334678','#8e8ec3','#373967','#242c50','#171e38','#0c1228'],['#498cae','#f5b5a3','#ffdf99','#756f86','#405c69','#264657','#142c3c']];
+function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
+function pine(x,y,h,color){box(x,y-h,2,h,color);for(let i=0;i<5;i++){let r=h*(.055+i*.024);for(let j=0;j<r*1.9;j++)box(x-j*.54,y-h+i*h*.15+j,j+1,1,color)}}
+const places=[
+['Xamk','Savonlinna · Lake Saimaa','Finland','South-Eastern Finland University of Applied Sciences','#64345a'],
+['TUIASI','Iași · Palace of Culture','Romania','Gheorghe Asachi Technical University of Iași','#754259'],
+['UNIOVI','Oviedo · Santa María del Naranco','Spain','University of Oviedo','#397467'],
+['MUS','Sofia · Alexander Nevsky Cathedral','Bulgaria','Medical University Sofia','#674a84'],
+['UoC','Rethymno · Venetian Harbour','Greece','University of Crete','#276ca4'],
+['HKA','Karlsruhe · Schloss','Germany','Karlsruhe University of Applied Sciences','#925c45'],
+['UdA','Pescara · Ponte del Mare','Italy','Gabriele d’Annunzio University of Chieti–Pescara','#345c89'],
+['HiS','Skövde · Hållsdammen','Sweden','University of Skövde','#20586b'],
+['MTU','Cork · Shandon Bells','Ireland','Munster Technological University','#345657'],
+['URN','Rouen · Gros-Horloge','France','University of Rouen Normandy','#994457']];
+let place=0;
+const coords=[[61.869,28.88],[47.158,27.587],[43.36,-5.85],[42.698,23.322],[35.369,24.476],[49.01,8.404],[42.46,14.216],[58.39,13.845],[51.898,-8.475],[49.443,1.099]];
+const cache=new Map();
+let allowed=false;let ticket=0,skyMode='clear',wind=0,active;
+function kind(code){
+if([71,73,75,77,85,86].includes(code))return 'snow';
+if(code>=95)return 'storm';
+if(code>=51&&code<=82)return 'rain';
+if([45,48].includes(code))return 'fog';
+return code>=2?'clouds':'clear'}
+async function weather(){
+let id=++ticket,mode=$('meteo').value,index=place;
+if(active)active.abort();if(['now','later'].includes(mode)&&!allowed)return;
+skyMode='clear';wind=0;wet=false;
+if(!['now','later'].includes(mode)){$('report').textContent='';skyMode=mode;wet=mode==='rain';if(W)draw();return}
+$('report').textContent='Getting local forecast…';
+try{
+let data=cache.get(index);
+if(!data||Date.now()-data.at>=895000){
+let [lat,lon]=coords[index];active=new AbortController();let ctrl=active;let timeout=setTimeout(()=>ctrl.abort(),30000);
+try{
+let res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code,is_day,wind_speed_10m&hourly=temperature_2m,weather_code,is_day,wind_speed_10m&forecast_days=2&timezone=auto',{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+if(!res.ok)throw Error();data=await res.json();data.at=Date.now();
+if(!data.current||!data.hourly)throw Error();cache.set(index,data)
+}finally{clearTimeout(timeout)}}
+if(id!==ticket)return;
+let a=data.current;
+let stamp=Date.parse(a.time+'Z')-data.utc_offset_seconds*1000;
+if(!Number.isFinite(stamp)||Math.abs(Date.now()-stamp)>3600000)throw Error();
+if(mode==='later'){
+let pos=data.hourly.time.indexOf(a.time.slice(0,13)+':00');
+if(pos<0)throw Error();
+a=Object.fromEntries(Object.entries(data.hourly).map(([k,v])=>[k,v[pos+3]]))}
+if(!Number.isFinite(a.temperature_2m)||!Number.isInteger(a.weather_code))throw Error();
+skyMode=kind(a.weather_code);wet=['rain','storm'].includes(skyMode);wind=a.wind_speed_10m||0;
+theme=a.is_day?2:1;$('sky').textContent='Sky · '+(theme===1?'Night':'Day');
+$('report').textContent=a.time.replace('T',' ')+' local · '+a.temperature_2m+'°C · '+skyMode+' · '+wind+' km/h';
+}catch(e){if(id!==ticket)return;$('report').textContent='Forecast unavailable or outdated · neutral scene'}
+if(W)draw()}
+$('meteo').onchange=()=>{
+if(!['now','later'].includes($('meteo').value)){allowed=false;weather();return}
+if(allowed)weather();else $('consent').showModal()
+};
+$('allow').onclick=()=>{allowed=true;$('consent').close();weather()};
+$('deny').onclick=$('consent').oncancel=()=>{$('meteo').value='clear';$('consent').close();weather()};
+setInterval(()=>{if(allowed&&!document.hidden&&['now','later'].includes($('meteo').value))weather()},900000);
+document.addEventListener('visibilitychange',()=>{if(allowed&&!document.hidden&&['now','later'].includes($('meteo').value))weather()});
+
+const styleData=/*STYLE*/{"index":0,"coat":"#489de0","hat":"#ffb850","decor":false,"premium":false};place=styleData.index;
+if(!places[place])place=0;
+places.forEach(([id,name,country,uni],i)=>{let o=new Option(id+' · '+name+' / '+country,i);o.title=uni;$('place').add(o)});
+function choose(i){
+place=(i+10)%10;$('place').value=place;$('place').title=places[place][3];
+$('location').textContent=places[place][1]+' • '+places[place][2];
+weather();
+if(W)draw()}
+$('place').onchange=e=>choose(+e.target.value);$('prev').onclick=()=>choose(place-1);$('next').onclick=()=>choose(place+1);
+document.addEventListener('keydown',e=>{if(e.target.tagName!='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();choose(place+(e.key==='ArrowLeft'?-1:1))}});
+choose(place);
+function monument(p,R){
+let dark=p[6],stone=theme===1?'#99889c':'#ebbb90',shade=theme===1?'#635d7b':'#ad7064',gold='#ffd77d',roof='#493e59',green='#4c8984';
+c.save();let scale=Math.min(1.3,W/360);c.translate(Math.round(W*.17),133);c.scale(scale,scale);
+function b(x,y,w,h,col){box(x,-y-h,w,h,col)}
+function peak(x,y,w,h,col){for(let j=0;j<h;j++){let r=w*(1-j/h);b(x-r,y+j,r*2+1,1,col)}}
+function orb(x,y,r,col){for(let i=-r;i<=r;i++){let k=Math.sqrt(r*r-i*i);b(x-k,y+i,2*k+1,1,col)}}
+function clock(x,y,r){orb(x,y,r+1,dark);orb(x,y,r,gold);orb(x,y,r-2,roof);b(x,y,1,r-2,gold);b(x,y,Math.ceil(r/2),1,gold)}
+function windows(x,y,n,gap=7){for(let i=0;i<n;i++){b(x+i*gap,y,3,7,dark);b(x+i*gap,y,2,5,i%3?gold:shade)}}
+function block(x,y,w,h,col=stone){b(x,y,w,h,col);b(x+w-4,y,4,h,shade);b(x-1,y+h,w+2,2,roof);b(x,y+2,w,2,shade)}
+function dome(x,y,r,col){orb(x,y,r,col);b(x-r,y-r,2*r+1,r,stone);b(x-r-1,y,2*r+3,2,shade);b(x,y+r,1,7,gold);b(x-2,y+r+3,5,1,gold)}
+if(place===1){
+block(-52,0,104,24);windows(-48,8,14);for(let x of [-43,-22,22,43]){block(x-6,0,12,32);peak(x,34,8,14,roof);windows(x-2,18,1)}
+block(-11,0,22,53);peak(0,55,14,24,roof);clock(0,44,7);b(-4,0,9,16,dark);peak(0,16,5,6,dark);for(let x of [-11,10]){b(x,0,2,60,shade);peak(x,60,2,9,roof)}b(0,78,1,7,dark);b(1,82,6,3,'#ec7560')
+}else if(place===2){
+block(-43,0,84,34);peak(-5,36,49,10,'#924946');block(10,0,30,39);peak(25,41,20,12,'#8e4842');
+for(let x of [15,24,33]){orb(x,31,3,dark);b(x-3,20,7,11,dark);b(x-1,21,2,10,shade)}
+windows(-38,20,5,9);for(let j=0;j<14;j++)b(-43+j*2,j,22,1,j%2?stone:shade);b(20,0,9,12,roof)
+}else if(place===3){
+block(-43,0,86,24);dome(0,44,21,'#eeb75c');block(-19,16,38,19);windows(-16,21,6,6);
+for(let x of [-30,30]){dome(x,28,13,green);windows(x-8,12,3)}
+block(-17,0,22,49);dome(-6,54,11,gold);windows(-13,36,3,6);orb(-6,13,6,dark);b(-12,0,13,13,dark)
+}else if(place===4){
+b(-72,0,126,6,shade);block(-12,4,24,9);for(let i=0;i<42;i++){let r=8-Math.floor(i/12);b(-r,13+i,2*r,1,stone);b(0,13+i,r,1,shade)}
+b(-9,55,18,3,roof);b(-5,58,10,8,gold);peak(0,66,8,6,roof);if(!still)b(6,61,24+14*Math.sin(t),2,'#ffec9877')
+}else if(place===5){
+block(-54,0,108,21,'#edb75f');windows(-51,7,15);block(-10,18,20,31);windows(-8,37,3,6);dome(0,51,11,green);block(-22,0,44,29,'#fad484');peak(0,31,24,9,stone);windows(-16,10,5,8);for(let i=-20;i<=20;i+=8)b(i,3,2,25,stone)
+}else if(place===6){
+for(let x=-66;x<=73;x++){let y=12+7*Math.cos(x/30);b(x,y,2,3,stone);b(x,y-2,2,1,gold)}
+for(let i=0;i<72;i++)b(10-i*.28,12+i,3,1,stone);
+for(let i=-58;i<68;i+=10)for(let j=0;j<56;j++)b(i+(-8-i)*j/56,13+7*Math.cos(i/30)+(64-7*Math.cos(i/30))*j/56,1,1,'#ffdfb6aa')
+}else if(place===7){
+for(let x=-55;x<55;x+=7)pine(x,2,24+R()*38,green);
+b(-38,0,74,5,shade);block(-19,4,39,19,'#bd4745');peak(0,25,25,15,roof);peak(0,27,23,11,'#aa403b');b(-13,6,8,14,dark);windows(0,11,2);b(34,3,2,48,stone);b(36,38,19,12,'#346db3');b(41,38,3,12,gold);b(36,43,19,2,gold)
+}else if(place===8){
+block(-15,0,30,48,'#bb655a');b(0,0,11,47,stone);clock(0,36,9);windows(-10,12,4,6);
+for(let j=0;j<3;j++){let r=11-j*3;block(-r,50+j*10,r*2,8);b(-2,51+j*10,4,6,dark)}peak(0,80,5,7,green);b(0,87,1,5,roof);b(-4,91,9,2,gold)
+}else if(place===9){
+block(-42,0,23,58);peak(-31,60,14,24,roof);windows(-37,40,3,5);block(-19,18,49,30);orb(5,17,14,dark);clock(5,34,11);peak(5,50,27,9,roof);
+for(let x of [-54,30]){block(x,0,22,36);peak(x+11,38,13,16,roof);windows(x+3,21,3,6);for(let j=0;j<20;j++){b(x+j,2+j,2,2,roof);b(x+j,22-j,2,2,roof)}}
+}
+c.restore()}
+
+function draw(){
+let seed=42,R=()=>((seed=seed*16807%2147483647)/2147483647),p=palettes[theme];
+let g=c.createLinearGradient(0,0,0,128);[0,.62,1].forEach((v,i)=>g.addColorStop(v,i===0&&theme!==1?places[place][4]:p[i]));box(0,0,W,H,g);
+for(let i=0;i<95;i++){c.globalAlpha=.55+.4*Math.sin(i+t);box(R()*W,R()*78,1,1,'#ffecce')}c.globalAlpha=1;
+let sun=W*(.68+place%4*.043);for(let i=-16;i<=16;i++){let r=Math.sqrt(256-i*i);box(sun-r,70+i,r*2,1,'#ffedbc')}
+for(let i=0;i<16;i++)box((R()*W+t*1.7)% (W+80)-80,35+R()*62,15+R()*60,1+R()*2,'#ffdad136');
+for(let k=0;k<2;k++)for(let x=0;x<W;x++){let y=99+17*k+8*Math.sin(x*.038+k+place)+5*Math.cos(x*.071)+R()*3;box(x,y,1,135-y,p[3+k]);if(k&&x%4==0)pine(x,y+3,4+R()*12,p[4])}
+if(place)monument(p,R);
+if([0,4,6,7].includes(place)){
+for(let y=132;y<H;y++)c.drawImage(canvas,0,130-(y-132),W,1,Math.round(2*Math.sin(y+t)),y,W,1);
+box(0,132,W,78,p[4]+'88');
+for(let i=0;i<200;i++){let x=R()*W,y=134+R()*72;box(x+4*Math.sin(t+i),y,R()*14,1,Math.abs(x-sun)<24?'#ffd792af':'#ffc4c733')}
+}else{
+box(0,132,W,78,p[4]);for(let i=0;i<230;i++)box(R()*W,134+R()*76,R()*11,1,p[5]);
+for(let y=0;y<77;y++)box(W*.17-y*.42,133+y,10+y*1.6,1,p[3]);
+for(let x=W*.65;x<W;x+=14){let h=12+R()*23;box(x,151-h,14,h,p[5]);for(let i=0;i<9;i++)box(x+2+(i%3)*4,154-h+Math.floor(i/3)*4,2,2,R()>.4?'#ffcd84':p[6])}
+}
+if(!place){
+let a=Math.floor(W*.12);for(let x=0;x<W*.32;x++){let y=134+x*x/(W*2);box(x,y,1,10,p[5]);if(x%9==0&&x<W*.23)pine(x,y,20+R()*49,p[5])}
+box(a,116,45,24,'#593843');for(let i=0;i<19;i++)box(a+9-i*.8,100+i,26+i*1.6,1,p[6]);box(a+30,98,5,10,p[6]);
+for(let x of [5,28]){box(a+x,122,10,10,'#ffce75');box(a+x+4,122,1,10,p[5]);box(a+x,127,10,1,p[5])}
+for(let j=0;j<6;j++){let v=(t*5+j*4)%24;box(a+32+Math.sin(v*.3)*3,96-v,4+v*.2,3,'#fee6db55')}
+}
+if(place===7&&theme===1)for(let x=0;x<W;x++)box(x,27+Math.sin(x*.04+t)*9,1,18+Math.sin(x*.07)*10,'#72ffbf44');
+if([0,7].includes(place))for(let i=0;i<16;i++){let x=W-R()*W*.21;pine(x,172,40+R()*79,p[5])}
+for(let x=0;x<W;x++){let y=201-51*Math.pow(Math.abs(x/W-.5)*2,4)+Math.sin(x*.08)*3;box(x,y,1,70,p[6]);if(x%5==0)box(x,y-R()*5,2,6,p[6])}
+if([0,7].includes(place)){pine(3,184,W<300?55:114,p[6]);pine(W-9,189,147,p[6])}
+else if([4,6].includes(place)){
+let u=.79*W+Math.sin(t*.3)*9;box(u,139,19,3,p[5]);box(u+8,119,1,20,p[6]);for(let j=0;j<16;j++)box(u+10,121+j,j*.56+1,1,'#ffdeae');
+for(let i=0;i<3;i++){let x=W-9-i*9;for(let j=0;j<70;j++)box(x-Math.sin(j*.045)*5,84+j+i*12,1+Math.sin(j*.045)*10,3,p[6])}}
+else if([8,9].includes(place)){
+for(let i=0;i<5;i++){let x=W-18-i*17,y=86+R()*30;box(x,y,17,159-y,[p[3],p[4],'#945653'][i%3]);for(let j=0;j<12;j++)box(x+j*.7,y-j,18-j*1.35,1,p[6]);for(let j=0;j<6;j++)box(x+3+j%2*7,y+5+Math.floor(j/2)*10,4,6,R()>.4?'#ffcd84':p[5])}}
+else for(let i=0;i<7;i++){let x=W-8-i*W*.03,y=82+R()*32;box(x,y,3,155-y,p[6]);for(let j=0;j<32;j++){let r=Math.sin(j*.098)*16;box(x-r,y-18+j,2*r+1,1,i%2?p[5]:p[6])}}
+
+let X=Math.floor(.77*W),Y=161;
+function line(x,y,u,v,col){let n=Math.max(Math.abs(u-x),Math.abs(v-y),1);for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,1,1,col)}
+const light='#ffdd86',ink=p[6],cream='#f8e4ba';
+if(place===0){
+for(let i=0;i<3;i++){let x=X+i*12;box(x,102+i%2*4,11,30,'#75677a');for(let j=0;j<10;j++)box(x-2+j*.7,102-j+i%2*4,15-j*1.4,1,ink);box(x+4,111,2,5,light)}
+}else if(place===1){
+let x=X+Math.sin(t*.45)*19;box(x,143,41,14,'#eeeecc');box(x,152,41,4,'#59865e');for(let i=0;i<6;i++)box(x+2+i*6,145,4,5,light);line(x+13,142,x+19,135,ink);line(x+19,135,x+25,142,ink);box(0,134,W,1,ink);box(x+4,157,32,2,ink)
+}else if(place===2){
+for(let i=0;i<4;i++)box(X+i*8,149,3,14,ink);box(X-2,134,32,17,'#90563c');for(let j=0;j<12;j++)box(X-6+j,134-j,40-j*2,1,ink);for(let j=0;j<6;j++)box(X+j*5,136,1,12,cream)
+}else if(place===3){
+for(let j=0;j<22;j++){let x=X+Math.sin(j*23)*24,y=159+Math.cos(j*11)*11;box(x,y,1,14,'#537250');box(x-2,y,5,4,'#d74872');box(x,y,2,2,'#ffb0ac')}
+}else if(place===4){
+for(let j=0;j<5;j++){box(X+j*10,143,2,16,ink);box(X+j*10-2,140,6,5,light);box(X+j*10-3,159,9,1,light)}
+}else if(place===5){
+for(let j=0;j<9;j++)line(W*.17,134,W*j/8,193,'#e1ba8066')
+}else if(place===6){
+for(let j=0;j<3;j++){let x=X+j*17;box(x,157,1,15,cream);for(let i=0;i<5;i++)box(x-3-i,152+i,7+i*2,1,j===1?cream:'#eb705e')}
+}else if(place===7){
+for(let j=0;j<7;j++){box(X+j*6,105+j%2*4,3,48,cream);for(let i=0;i<5;i++)box(X+j*6,112+i*7+j%3,2,2,ink)}
+}else if(place===8){
+box(X,124,39,32,'#236351');box(X-2,124,43,5,ink);for(let j=0;j<3;j++)box(X+4+j*11,132,7,12,light);box(X+29,135,5,21,ink);box(X+6,127,21,1,light)
+}else{
+for(let j=0;j<3;j++){let x=X+j*12;box(x,145,12,19,cream);line(x,145,x+11,164,ink);line(x,164,x+11,145,ink);box(x,145,2,20,ink);box(x,144,12,2,ink)}}
+if(styleData.premium)for(let i=0;i<35;i++)box(R()*W,150+24*Math.sin(i+t),2,2,'#ffe184aa');
+if(styleData.decor){box(22,164,2,19,ink);box(18,158,10,9,light);box(17,157,12,2,ink)}
+let ax=Math.floor(W*.29),ay=179+Math.floor(Math.sin(t*2));
+box(ax-6,ay+9,4,6,ink);box(ax+2,ay+9,4,6,ink);box(ax-6,ay,12,11,styleData.coat);box(ax-5,ay-10,10,11,'#ebac87');box(ax+2,ay-6,2,2,ink);box(ax-6,ay-12,12,5,styleData.hat);box(ax-7,ay-9,15,3,styleData.hat);box(ax-8,ay+2,4,8,'#784830');box(ax+3,ay+3,8,6,cream);
+if(['clouds','storm','rain','snow'].includes(skyMode)){
+box(0,0,W,H,'#19243a44');for(let i=0;i<22;i++){let x=(R()*(W+80)+t*(1+wind/9))%(W+80)-65;let y=R()*66;box(x,y,60,8,'#8290aa99');box(x+15,y-6,34,7,'#8290aa99')}}
+if(skyMode==='snow')for(let i=0;i<240;i++)box((R()*W+W+Math.sin(t+i)*4+t*wind/4)%W,(R()*H+t*(7+i%12))%H,1+i%2,1+i%2,cream);
+if(skyMode==='fog')for(let i=0;i<8;i++)box(0,70+i*11+Math.sin(t+i)*4,W,26,'#d8dfeb36');
+if(skyMode==='storm'){line(X,38,X-12,59,light);line(X-12,59,X+1,59,light);line(X+1,59,X-10,80,light)}
+
+if(wet)for(let i=0;i<310;i++)box((R()*W-t*13%W+W)%W,(R()*H+t*110)%H,1,5,'#daeaff65')
+}
+function resize(){W=canvas.width=Math.max(150,Math.round(canvas.clientWidth/2));canvas.height=H;draw()}
+new ResizeObserver(resize).observe(canvas);resize();
+setInterval(()=>{if(!still&&!document.hidden){t+=.08;draw()}},80);
+$('sky').onclick=()=>{theme=(theme+1)%3;$('sky').textContent='Sky · '+['Dusk','Night','Dawn'][theme];draw()};
+function label(){$('motion').textContent=still?'Play scene':'Pause scene'}label();$('motion').onclick=()=>{still=!still;label()};
+const tunes=[
+[66,[50,47,43,45],[12,19,26,28,21,19,16,24]],
+[82,[45,41,48,43],[19,22,15,12,24,19,22,15]],
+[75,[48,43,45,41],[12,16,19,24,28,24,19,16]],
+[58,[47,43,50,45],[19,26,31,34,26,22,19,15]],
+[72,[53,48,46,48],[16,21,23,19,26,24,21,19]],
+[88,[41,45,38,43],[24,19,16,11,14,19,23,21]]];
+let ac,music,nature,noise,filter,step=0,nextBeat=0,lastSky='',playing=false;
+function volume(){
+if(!ac)return;
+music.gain.setTargetAtTime($('track').selectedIndex===6?0:+$('music').value/100,ac.currentTime,.05);
+let type=$('amb').selectedIndex;
+if(!type)type=({storm:4,rain:1,snow:3,clouds:3,fog:3})[skyMode]||2;
+filter.frequency.setTargetAtTime([0,4400,480,230,1100,100][type],ac.currentTime,.2);
+nature.gain.setTargetAtTime([0,.16,.46,.54,.24,0][type]*$('nature').value/100,ac.currentTime,.1);
+lastSky=skyMode
+}
+function note(freq,at,len,gain,wave='sine',bus=music,slide=0){
+let osc=ac.createOscillator(),env=ac.createGain();
+osc.type=wave;osc.frequency.value=freq;
+if(slide)osc.frequency.exponentialRampToValueAtTime(slide,at+len*.6);
+env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(gain,at+Math.min(.045,len/6));env.gain.exponentialRampToValueAtTime(.0001,at+len);
+osc.connect(env).connect(bus);osc.start(at);osc.stop(at+len+.01)
+}
+function schedule(){
+if(!playing)return;
+if(lastSky!==skyMode)volume();
+let index=$('track').selectedIndex, [bpm,roots,mel]=tunes[index%6],beat=30/bpm;
+if(nextBeat<ac.currentTime)nextBeat=ac.currentTime+.03;
+while(nextBeat<ac.currentTime+.35){
+let bar=Math.floor(step/8),root=roots[bar%4],i=step%8,at=nextBeat;
+let hz=m=>440*2**((m-69)/12);
+if(index!==6){
+if(!i){note(hz(root-12),at,beat*7,.16);for(let n of [0,index===1||index===3?3:4,7])note(hz(root+n),at,beat*9,.065)}
+if(i!==7||bar%2)note(hz(root+mel[(i+2*Math.floor(bar/4))%8]),at,beat*(index===3?6:3),.115,index===2?'triangle':'sine');
+if((index===1||index===5)&&i%4===0)note(135,at,.25,.23,'sine',music,42)
+}
+if(step%32===8&&($('amb').selectedIndex===4||(!$('amb').selectedIndex&&skyMode==='storm')))for(let n=0;n<6;n++)note(62+n*6,at+n*.12,2.1,.11,'sine',nature,31+n)
+step++;nextBeat+=beat
+}}
+$('sound').onclick=async()=>{
+if(!ac){
+ac=new AudioContext();music=ac.createGain();nature=ac.createGain();filter=ac.createBiquadFilter();filter.type='lowpass';
+music.gain.value=nature.gain.value=0;music.connect(ac.destination);nature.connect(ac.destination);
+let buf=ac.createBuffer(1,ac.sampleRate*8,ac.sampleRate),samples=buf.getChannelData(0);
+for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+noise=ac.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(filter).connect(nature);noise.start();
+let lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=.13;depth.gain.value=110;lfo.connect(depth).connect(filter.frequency);lfo.start();volume()
+}
+playing=!playing;
+if(playing){await ac.resume();schedule()}else await ac.suspend();
+$('sound').textContent=playing?'Ⅱ Pause':'▶ Play';$('sound').setAttribute('aria-label',playing?'Pause music':'Play music')
+};
+$('track').onchange=()=>{step=0;volume()};
+$('music').oninput=$('nature').oninput=$('amb').onchange=volume;
+setInterval(schedule,90)
+
+let duration=1500,left=duration,end=0;
+function tick(){if(end){left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left){end=0;if(playing)note(660,ac.currentTime,.85,.14)}}
+document.querySelector('output').textContent=left?[Math.floor(left/60),left%60].map(x=>String(x).padStart(2,'0')).join(':'):'Done';
+$('go').textContent=end?'Pause':left&&left<duration?'Resume':'Start'}
+$('go').onclick=()=>{if(!left)left=duration;end=end?0:Date.now()+left*1000;tick()};
+function setMode(n){end=0;left=duration=n;$('work').setAttribute('aria-pressed',n!==300);$('rest').setAttribute('aria-pressed',n===300);tick()}
+$('reset').onclick=()=>setMode(duration);$('rest').onclick=()=>setMode(300);$('length').onchange=$('work').onclick=()=>setMode(60*Number($('length').value));setInterval(tick,250);
+</script>
